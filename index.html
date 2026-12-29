@@ -6,6 +6,10 @@
 <title>Rotas de inspeção</title>
 <meta name="claude:search" content="App de rotas de inspeção elétrica e de instrumentação, organizado por linhas e módulos da usina, com os instrumentos de cada equipamento e aviso de fonte radioativa. Cada rota mostra os equipamentos programados no dia, os atrasados e a semana; cada equipamento abre um desenho com os pontos de inspeção para marcar verde ou vermelho e um registro no padrão da planilha de 52 semanas: realizado com ou sem pendência conforme as marcações, não realizado e reprogramação com justificativa. Gera o resumo do dia para o WhatsApp. Visual de tela de supervisório industrial (HMI).">
 <meta name="theme-color" content="#1f2b36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rotas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout: app de campo estilo HMI — abas embaixo, listas com divisórias, cor só para estado */
@@ -82,6 +86,8 @@ a{color:inherit}
 
 <!-- ===== Abas ===== -->
 <style>
+.inapp{background:var(--haz);color:#1a1a1a;font-size:13px;font-weight:600;padding:8px 0}
+.inapp .wrap{display:block}
 .tbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bar);color:var(--barfg);--claude-color:var(--barfg)}
 .tbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:64px;padding-block:10px}
 .tback{flex:none;width:40px;height:44px;margin-left:-8px;margin-right:-4px;border:0;background:none;color:var(--barmut);font-size:30px;line-height:1;cursor:pointer;border-radius:4px}
@@ -118,6 +124,7 @@ a{color:inherit}
 .chev{color:var(--mut);font-size:22px;grid-column:3;grid-row:1/3}
 .reg-day{display:grid;gap:8px}
 </style>
+<div class="inapp" id="inapp" hidden><div class="wrap">Aberto dentro do WhatsApp: os registros não ficam salvos. Abra o arquivo no Chrome.</div></div>
 <div id="tabs" hidden>
   <header class="tbar"><div class="wrap"><button type="button" class="tback" id="trocar" aria-label="Trocar de rota" hidden>‹</button><h1 id="tabtitle">Hoje<span class="sub" id="tabsub"></span></h1><claude-share></claude-share></div></header>
   <main class="wrap tabbody">
@@ -397,7 +404,10 @@ const DATA=[{"k":"cmai","n":"ROTA CMAI III","e":[["41-SM-01","41-SM-01","","sepa
 /* ---------- Utilidades ---------- */
 const $=id=>document.getElementById(id);
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DATAURL=location.protocol==='data:';let VH='';
+const curH=()=>DATAURL?VH:location.hash;
+const go=h=>{h='#'+String(h).replace(/^#/,'');if(DATAURL){VH=h;route_()}else location.hash=h};
+const MEM={};const LS={get(k,d){let r;try{r=localStorage.getItem(k)}catch(e){r=k in MEM?MEM[k]:null}try{const v=JSON.parse(r);return v==null?d:v}catch(e){return d}},set(k,v){const t=JSON.stringify(v);MEM[k]=t;try{localStorage.setItem(k,t)}catch(e){}}};
 const pad=n=>String(n).padStart(2,'0');
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const SEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
@@ -410,7 +420,7 @@ const brShort=s=>{const [,m,d]=s.split('-');return `${d}/${m}`};
 const agoraBR=()=>{const d=new Date();return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const D0=Date.UTC(2026,0,1);
 const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-D0)/864e5)+1};
-const INAPP=/; wv\)|FBAN|FBAV|Instagram/.test(navigator.userAgent);
+const INAPP=/; wv\)|FBAN|FBAV|Instagram/.test(navigator.userAgent)||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!/Safari\//.test(navigator.userAgent));
 const waUrl=t=>'https://api.whatsapp.com/send?text='+encodeURIComponent(t);
 const arm=(b,txt,fn)=>{if(!b.dataset.arm){b.dataset.arm=b.textContent;b.textContent=txt;b.classList.add('warn');b._t=setTimeout(()=>{b.textContent=b.dataset.arm;delete b.dataset.arm;b.classList.remove('warn')},4000);return}clearTimeout(b._t);b.textContent=b.dataset.arm;delete b.dataset.arm;b.classList.remove('warn');fn()};
 let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2200)};
@@ -591,7 +601,7 @@ function beltOf(e){
   return e._belt=rows;
 }
 const RTS=['202','203'],RT_N=n=>'CHECKLIST RETOMADORA 26\u2011RT\u2011'+n;
-const SS={get(k){try{return sessionStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch(e){}}};
+const SMEM={};const SS={get(k){try{return sessionStorage.getItem(k)||''}catch(e){return SMEM[k]||''}},set(k,v){SMEM[k]=v||'';try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch(e){}}};
 let CURK=SS.get('rota-atual')||LS.get('rota-padrao','');if(CURK==='rt')CURK='';
 const setCur=k=>{CURK=k;SS.set('rota-atual',k)};
 const RK=()=>CURK;
@@ -689,7 +699,7 @@ $('dprev').addEventListener('click',()=>{DAY=addDays(DAY,-1);drawHoje()});
 $('dnext').addEventListener('click',()=>{DAY=addDays(DAY,1);drawHoje()});
 $('dtoday').addEventListener('click',()=>{DAY=todayISO();drawHoje()});
 $('picklist').addEventListener('click',e=>{const a=e.target.closest('[data-pick]');if(!a)return;e.preventDefault();setCur(a.dataset.pick);DAY=todayISO();route_();});
-$('trocar').addEventListener('click',()=>{setCur('');if(location.hash!=='#hoje')location.hash='hoje';else route_()});
+$('trocar').addEventListener('click',()=>{setCur('');if(curH()!=='#hoje')go('hoje');else route_()});
 
 /* ---------- Resumo do dia e planilha ---------- */
 const recsDay=(r,iso)=>dayList(r,iso).map(o=>({o,rec:recOf(r.k,o.e.i,iso)}));
@@ -878,7 +888,7 @@ $('esave').addEventListener('click',()=>{
   if(v==='N'){const t=$('obsN').value.trim();if(!t){toast('Escreva a justificativa');$('obsN').focus();return}rec.obs=t}
   if(v==='PX'){const n=$('nova').value;if(!n){toast('Escolha a nova data');return}if(n===CUR.iso){toast('Escolha uma data diferente');return}const t=$('obsPX').value.trim();if(!t){toast('Escreva a justificativa');$('obsPX').focus();return}rec.nova=n;rec.obs=t}
   REG[CUR.key]=rec;saveREG();toast('Registro salvo');
-  location.hash=CUR.back;
+  go(CUR.back);
 });
 
 /* ---------- Retomadoras: checklist diário ---------- */
@@ -958,7 +968,7 @@ const TABS={hoje:['tab-hoje','Hoje'],rota:['tab-rota','Rota'],registros:['tab-re
 let lastTab='hoje';
 function route_(){
   closeSheet();
-  const h=decodeURIComponent(location.hash.slice(1));
+  const h=decodeURIComponent(curH().slice(1));
   $('tabs').hidden=$('eqv').hidden=$('rtv').hidden=true;
   $('eqv').classList.remove('view-in');$('rtv').classList.remove('view-in');
   let m;
@@ -984,7 +994,13 @@ function route_(){
   if(k==='hoje')drawHoje();if(k==='rota')drawRota();if(k==='registros')drawReg();if(k==='perfil')drawAj();
   scrollTo(0,0);
 }
+if(/Android/.test(navigator.userAgent)&&/; wv\)/.test(navigator.userAgent)&&!/^https?:$/.test(location.protocol))$('inapp').hidden=false;
+if(/\.github\.io$/.test(location.hostname)){
+  for(const [r,h] of [['manifest','manifest.webmanifest'],['apple-touch-icon','icon-180.png']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.appendChild(l)}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 addEventListener('hashchange',route_);
+if(DATAURL)document.addEventListener('click',ev=>{const a=ev.target.closest('a[href^="#"]');if(!a)return;const h=a.getAttribute('href');if(h==='#')return;ev.preventDefault();setTimeout(()=>go(h))});
 route_();
 }
 </script>
