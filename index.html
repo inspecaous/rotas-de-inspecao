@@ -420,7 +420,7 @@ const brShort=s=>{const [,m,d]=s.split('-');return `${d}/${m}`};
 const agoraBR=()=>{const d=new Date();return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const D0=Date.UTC(2026,0,1);
 const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-D0)/864e5)+1};
-const INAPP=/; wv\)|FBAN|FBAV|Instagram/.test(navigator.userAgent)||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!/Safari\//.test(navigator.userAgent));
+const INAPP=/; wv\)|FBAN|FBAV|Instagram/.test(navigator.userAgent)||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!/Safari\//.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches);
 const waUrl=t=>'https://api.whatsapp.com/send?text='+encodeURIComponent(t);
 const arm=(b,txt,fn)=>{if(!b.dataset.arm){b.dataset.arm=b.textContent;b.textContent=txt;b.classList.add('warn');b._t=setTimeout(()=>{b.textContent=b.dataset.arm;delete b.dataset.arm;b.classList.remove('warn')},4000);return}clearTimeout(b._t);b.textContent=b.dataset.arm;delete b.dataset.arm;b.classList.remove('warn');fn()};
 let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2200)};
