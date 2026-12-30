@@ -659,9 +659,9 @@ function isProg(e,iso){
     let d=e.last||[...e.days].pop()||0;
     if(!d)return false;
     while(d<dn+e.f){
-      d+=e.f;let dd=d;const dow=new Date(D0+(dd-1)*864e5).getUTCDay();
-      if(dow===6)dd+=2;else if(dow===0)dd+=1;
-      if(dd>365)set.s.add(dd);
+      d+=e.f;const dow=new Date(D0+(d-1)*864e5).getUTCDay();
+      if(dow===6)d+=2;else if(dow===0)d+=1;
+      if(d>365)set.s.add(d);
     }
     set.max=dn;
   }
